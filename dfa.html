@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DFA Simulator</title>
+<link rel="stylesheet" href="dfa.css">
+</head>
+
+<body>
+<div class="wrapper">
+
+<div class="header">
+    <h1>DFA Token Simulator</h1>
+    <p>Automata Theory Visual State Machine</p>
+</div>
+
+<div class="panel">
+
+<input type="text" id="inputText" placeholder="Enter token like sum1 or + or int">
+
+
+<button onclick="runDFA()">Run DFA</button>
+
+<div id="result"></div>
+<div id="path"></div>
+
+</div>
+
+<div class="diagram">
+
+<div class="state start" id="q0">q0</div>
+<div class="arrow">→</div>
+
+<div class="state accept" id="q1">q1</div>
+<div class="arrow">→</div>
+
+<div class="state mid" id="q2">q2</div>
+<div class="arrow">→</div>
+
+<div class="state dead" id="qd">qd</div>
+
+</div>
+
+</div>
+
+<script src="dfa.js"></script>
+</body>
+</html>

@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Space & Comment Finder</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:         #0d0f14;
+      --surface:    #13161e;
+      --surface2:   #1a1e2a;
+      --border:     #252a38;
+      --text:       #e2e6f0;
+      --muted:      #6b7394;
+      --dim:        #3a4058;
+      --accent:     #5b6ef5;
+      --green:      #3dd68c;
+      --green-bg:   #0f2a1e;
+      --amber:      #f0a832;
+      --amber-bg:   #251a05;
+      --blue:       #60a5fa;
+      --blue-bg:    #0d1f3c;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Space Grotesk', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 40px 40px;
+      opacity: 0.25;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px 20px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo-area { display: flex; align-items: center; gap: 12px; }
+
+    .logo-icon {
+      width: 40px; height: 40px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+
+    .logo-text h1 { font-size: 17px; font-weight: 600; }
+    .logo-text p  { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .badge {
+      font-size: 11px;
+      font-family: var(--mono);
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid;
+    }
+
+    .badge-blue  { background: #0d1433; border-color: #2a3a8a; color: #7c8fff; }
+    .badge-green { background: var(--green-bg); border-color: #1a5c3a; color: var(--green); }
+
+    /* Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    /* Panel */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-head-left { display: flex; align-items: center; gap: 8px; }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .dot-blue   { background: var(--accent); }
+    .dot-green  { background: var(--green); }
+    .dot-amber  { background: var(--amber); }
+
+    .panel-title { font-size: 13px; font-weight: 500; font-family: var(--mono); }
+    .panel-meta  { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+    .panel-body  { padding: 16px; }
+
+    /* Code editor */
+    .code-editor {
+      width: 100%;
+      min-height: 220px;
+      background: #0a0c11;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.8;
+      color: var(--text);
+      padding: 14px 16px;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .code-editor:focus { border-color: var(--accent); }
+    .code-editor::placeholder { color: var(--dim); }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+
+    .btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: #7c8fff; transform: translateY(-1px); }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .btn-secondary:hover { background: var(--surface2); color: var(--text); }
+
+    /* Stats row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-left { display: flex; flex-direction: column; gap: 4px; }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-val   { font-size: 28px; font-weight: 600; font-family: var(--mono); }
+    .stat-icon  { font-size: 28px; opacity: 0.4; }
+
+    /* Result panels */
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    /* Space highlight panel */
+    .highlighted-code {
+      background: #0a0c11;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.8;
+      max-height: 280px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* Space highlight */
+    .hl-space {
+      background: rgba(240, 168, 50, 0.3);
+      border: 1px solid rgba(240, 168, 50, 0.5);
+      border-radius: 2px;
+      color: var(--amber);
+      display: inline-block;
+      min-width: 8px;
+    }
+
+    /* Comment highlight */
+    .hl-comment-single {
+      background: rgba(96, 165, 250, 0.15);
+      border-left: 2px solid var(--blue);
+      color: #94a3b8;
+      display: block;
+      padding-left: 4px;
+      border-radius: 0 4px 4px 0;
+    }
+
+    .hl-comment-multi {
+      background: rgba(61, 214, 140, 0.1);
+      border-left: 2px solid var(--green);
+      color: #6b9e85;
+      display: inline;
+      border-radius: 0 4px 4px 0;
+    }
+
+    /* Comment list */
+    .comment-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--blue);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .comment-item.multi {
+      border-left-color: var(--green);
+    }
+
+    .comment-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+
+    .comment-type { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .comment-line { font-size: 10px; color: var(--dim); }
+    .comment-text { color: var(--muted); font-size: 12px; word-break: break-all; }
+
+    .type-single { color: var(--blue); }
+    .type-multi  { color: var(--green); }
+
+    /* Space list */
+    .space-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--amber);
+      border-radius: 6px;
+      padding: 8px 14px;
+      margin-bottom: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .space-info { color: var(--muted); }
+    .space-line { font-size: 10px; color: var(--dim); }
+
+    /* Empty state */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px;
+      color: var(--dim);
+      gap: 8px;
+      text-align: center;
+    }
+
+    .empty-icon { font-size: 28px; opacity: 0.4; }
+    .empty-text { font-family: var(--mono); font-size: 12px; }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      gap: 16px;
+      margin-top: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot  { width: 12px; height: 12px; border-radius: 2px; }
+
+    .loading-bar { height: 2px; background: var(--accent); width: 0%; transition: width 0.4s; border-radius: 2px; margin-bottom: 8px; }
+
+    @media (max-width: 800px) {
+      .main-grid   { grid-template-columns: 1fr; }
+      .result-grid { grid-template-columns: 1fr; }
+      .stats-row   { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-area">
+      <div class="logo-icon">🔍</div>
+      <div class="logo-text">
+        <h1>Space & Comment Finder</h1>
+        <p>Automata Theory Project — Lexical Analyzer</p>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <span class="badge badge-blue">DFA Based</span>
+      <span class="badge badge-green" id="status-badge">● Ready</span>
+    </div>
+  </div>
+
+  <!-- Input + Highlighted code -->
+  <div class="main-grid">
+
+    <!-- Code Input -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-head-left">
+          <div class="dot dot-blue"></div>
+          <span class="panel-title">source_code.c</span>
+        </div>
+        <span class="panel-meta">Input</span>
+      </div>
+      <div class="panel-body">
+        <textarea class="code-editor" id="codeInput" placeholder="// Type your C code here...">// Program to add numbers
+int main() {
+    /* declare variables */
+    int x = 10;
+    float price = 3.14;
+    // check condition
+    if (x == 10) {
+        x = x + 1;
+    }
+    return 0;
+}</textarea>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="findAll()">🔍 Find</button>
+          <button class="btn btn-secondary" onclick="clearAll()">✕ Clear</button>
+          <button class="btn btn-secondary" onclick="loadSample()">↓ Sample</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Highlighted code output -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-head-left">
+          <div class="dot dot-amber"></div>
+          <span class="panel-title">highlighted_output</span>
+        </div>
+        <span class="panel-meta">Visual</span>
+      </div>
+      <div class="panel-body">
+        <div class="loading-bar" id="loadingBar"></div>
+        <div class="highlighted-code" id="highlightedCode">
+          <div class="empty-state">
+            <div class="empty-icon">👁</div>
+            <div class="empty-text">Code ithe highlighted dikhel</div>
+          </div>
+        </div>
+        <div class="legend" id="legend" style="display:none;">
+          <div class="legend-item">
+            <div class="legend-dot" style="background:rgba(240,168,50,0.4); border:1px solid var(--amber);"></div>
+            <span>Space / Tab</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:rgba(96,165,250,0.2); border-left:2px solid var(--blue);"></div>
+            <span>Single comment //</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:rgba(61,214,140,0.15); border-left:2px solid var(--green);"></div>
+            <span>Multi comment /* */</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-left">
+        <span class="stat-label">Total Spaces Found</span>
+        <span class="stat-val" id="stat-spaces" style="color:var(--amber);">0</span>
+      </div>
+      <span class="stat-icon">·</span>
+    </div>
+    <div class="stat-card">
+      <div class="stat-left">
+        <span class="stat-label">Total Comments Found</span>
+        <span class="stat-val" id="stat-comments" style="color:var(--blue);">0</span>
+      </div>
+      <span class="stat-icon">💬</span>
+    </div>
+  </div>
+
+  <!-- Spaces list + Comments list -->
+  <div class="result-grid">
+
+    <!-- Spaces -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-head-left">
+          <div class="dot dot-amber"></div>
+          <span class="panel-title">spaces_found</span>
+        </div>
+        <span class="panel-meta" id="spaces-count">0</span>
+      </div>
+      <div class="panel-body" id="spacesList">
+        <div class="empty-state">
+          <div class="empty-icon">·</div>
+          <div class="empty-text">Spaces ithe dikhel</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Comments -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-head-left">
+          <div class="dot dot-blue"></div>
+          <span class="panel-title">comments_found</span>
+        </div>
+        <span class="panel-meta" id="comments-count">0</span>
+      </div>
+      <div class="panel-body" id="commentsList">
+        <div class="empty-state">
+          <div class="empty-icon">💬</div>
+          <div class="empty-text">Comments ithe dikhel</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  MAIN FIND FUNCTION
+// ══════════════════════════════════════════════
+function findAll() {
+  const src = document.getElementById('codeInput').value;
+  if (!src.trim()) return;
+
+  const bar   = document.getElementById('loadingBar');
+  const badge = document.getElementById('status-badge');
+  badge.textContent = '● Finding...';
+  badge.style.color = '#f0a832';
+  bar.style.width   = '70%';
+
+  setTimeout(() => {
+    bar.style.width = '100%';
+    setTimeout(() => {
+      bar.style.width = '0%';
+
+      const result = analyze(src);
+
+      renderHighlighted(src, result.spaces, result.comments);
+      renderSpacesList(result.spaces);
+      renderCommentsList(result.comments);
+
+      document.getElementById('stat-spaces').textContent   = result.spaces.length;
+      document.getElementById('stat-comments').textContent = result.comments.length;
+      document.getElementById('spaces-count').textContent  = result.spaces.length + ' spaces';
+      document.getElementById('comments-count').textContent = result.comments.length + ' comments';
+      document.getElementById('legend').style.display = 'flex';
+
+      badge.textContent = '● Done';
+      badge.style.color = '#3dd68c';
+    }, 200);
+  }, 300);
+}
+
+// ══════════════════════════════════════════════
+//  ANALYZER — Space ani Comment find karto
+// ══════════════════════════════════════════════
+function analyze(src) {
+  const spaces   = [];  // { position, line, col }
+  const comments = [];  // { text, line, type, start, end }
+
+  let i    = 0;
+  let line = 1;
+  let col  = 1;
+
+  function peek(offset = 0) { return src[i + offset] || ''; }
+
+  function advance() {
+    const ch = src[i++];
+    if (ch === '\n') { line++; col = 1; }
+    else { col++; }
+    return ch;
+  }
+
+  while (i < src.length) {
+    const ch = peek();
+
+    // ── SPACE ya TAB milala ──
+    if (ch === ' ' || ch === '\t') {
+      spaces.push({
+        char    : ch === ' ' ? 'Space' : 'Tab',
+        position: i,
+        line    : line,
+        col     : col
+      });
+      advance();
+      continue;
+    }
+
+    // Newline
+    if (ch === '\n') { advance(); continue; }
+
+    // ── SINGLE LINE COMMENT  // ──
+    if (ch === '/' && peek(1) === '/') {
+      const startPos  = i;
+      const startLine = line;
+      let commentText = '';
+
+      while (i < src.length && peek() !== '\n') {
+        commentText += advance();
+      }
+
+      comments.push({
+        text : commentText,
+        line : startLine,
+        type : 'single',
+        start: startPos,
+        end  : i
+      });
+      continue;
+    }
+
+    // ── MULTI LINE COMMENT  /* */ ──
+    if (ch === '/' && peek(1) === '*') {
+      const startPos  = i;
+      const startLine = line;
+      let commentText = '';
+
+      advance(); advance(); // /* consume karo
+      commentText = '/*';
+
+      while (i < src.length) {
+        if (peek() === '*' && peek(1) === '/') {
+          commentText += advance();
+          commentText += advance();
+          break;
+        }
+        commentText += advance();
+      }
+
+      comments.push({
+        text : commentText,
+        line : startLine,
+        type : 'multi',
+        start: startPos,
+        end  : i
+      });
+      continue;
+    }
+
+    // Baaki sagla skip karo
+    advance();
+  }
+
+  return { spaces, comments };
+}
+
+// ══════════════════════════════════════════════
+//  HIGHLIGHTED CODE RENDER
+// ══════════════════════════════════════════════
+function renderHighlighted(src, spaces, comments) {
+  // Konale positions highlight karayche te mark karo
+  const spacePositions   = new Set(spaces.map(s => s.position));
+  const commentRanges    = comments.map(c => ({ start: c.start, end: c.end, type: c.type }));
+
+  let html = '';
+  let i    = 0;
+
+  while (i < src.length) {
+    // Comment range madhe ahe ka?
+    const commentRange = commentRanges.find(r => i >= r.start && i < r.end);
+    if (commentRange) {
+      const commentText = esc(src.slice(commentRange.start, commentRange.end));
+      if (commentRange.type === 'single') {
+        html += `<span class="hl-comment-single">${commentText}</span>`;
+      } else {
+        html += `<span class="hl-comment-multi">${commentText}</span>`;
+      }
+      i = commentRange.end;
+      continue;
+    }
+
+    // Space ahe ka?
+    if (spacePositions.has(i)) {
+      const ch = src[i] === '\t' ? '→' : '·';
+      html += `<span class="hl-space">${ch}</span>`;
+      i++;
+      continue;
+    }
+
+    // Normal character
+    html += esc(src[i]);
+    i++;
+  }
+
+  document.getElementById('highlightedCode').innerHTML = html || '<div class="empty-state"><div class="empty-text">Nothing found</div></div>';
+}
+
+// ══════════════════════════════════════════════
+//  SPACES LIST RENDER
+// ══════════════════════════════════════════════
+function renderSpacesList(spaces) {
+  const el = document.getElementById('spacesList');
+
+  if (!spaces.length) {
+    el.innerHTML = emptyState('No spaces found');
+    return;
+  }
+
+  // Line nusaar group karo
+  const byLine = {};
+  spaces.forEach(s => {
+    if (!byLine[s.line]) byLine[s.line] = { count: 0, tabs: 0 };
+    if (s.char === 'Tab') byLine[s.line].tabs++;
+    else byLine[s.line].count++;
+  });
+
+  let html = '';
+  Object.entries(byLine).forEach(([line, data]) => {
+    const spaceText = data.count > 0 ? `${data.count} space${data.count > 1 ? 's' : ''}` : '';
+    const tabText   = data.tabs > 0  ? `${data.tabs} tab${data.tabs > 1 ? 's' : ''}` : '';
+    const combined  = [spaceText, tabText].filter(Boolean).join(' + ');
+
+    html += `<div class="space-item">
+      <span class="space-info">${combined}</span>
+      <span class="space-line">Line ${line}</span>
+    </div>`;
+  });
+
+  el.innerHTML = html;
+}
+
+// ══════════════════════════════════════════════
+//  COMMENTS LIST RENDER
+// ══════════════════════════════════════════════
+function renderCommentsList(comments) {
+  const el = document.getElementById('commentsList');
+
+  if (!comments.length) {
+    el.innerHTML = emptyState('No comments found');
+    return;
+  }
+
+  let html = '';
+  comments.forEach(c => {
+    const typeLabel = c.type === 'single' ? '//' : '/* */';
+    const typeCls   = c.type === 'single' ? 'type-single' : 'type-multi';
+    const itemCls   = c.type === 'multi' ? 'comment-item multi' : 'comment-item';
+
+    html += `<div class="${itemCls}">
+      <div class="comment-meta">
+        <span class="comment-type ${typeCls}">${typeLabel}</span>
+        <span class="comment-line">Line ${c.line}</span>
+      </div>
+      <div class="comment-text">${esc(c.text)}</div>
+    </div>`;
+  });
+
+  el.innerHTML = html;
+}
+
+// ══════════════════════════════════════════════
+//  UTILITIES
+// ══════════════════════════════════════════════
+function clearAll() {
+  document.getElementById('codeInput').value = '';
+  document.getElementById('highlightedCode').innerHTML = emptyState2('👁', 'Code ithe highlighted dikhel');
+  document.getElementById('spacesList').innerHTML      = emptyState2('·', 'Spaces ithe dikhel');
+  document.getElementById('commentsList').innerHTML    = emptyState2('💬', 'Comments ithe dikhel');
+  document.getElementById('stat-spaces').textContent   = '0';
+  document.getElementById('stat-comments').textContent = '0';
+  document.getElementById('spaces-count').textContent  = '0';
+  document.getElementById('comments-count').textContent = '0';
+  document.getElementById('legend').style.display = 'none';
+  document.getElementById('status-badge').textContent = '● Ready';
+  document.getElementById('status-badge').style.color = '';
+}
+
+function loadSample() {
+  document.getElementById('codeInput').value =
+`// Program to add two numbers
+int main() {
+    /* declare variables */
+    int x = 10;
+    float price = 3.14;
+    // check condition
+    if (x == 10) {
+        x = x + 1;
+    }
+    /* end of program */
+    return 0;
+}`;
+  findAll();
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function emptyState(msg) {
+  return `<div class="empty-state"><div class="empty-icon">⬡</div><div class="empty-text">${msg}</div></div>`;
+}
+
+function emptyState2(icon, msg) {
+  return `<div class="empty-state"><div class="empty-icon">${icon}</div><div class="empty-text">${msg}</div></div>`;
+}
+</script>
+</body>
+</html>

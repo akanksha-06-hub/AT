@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lexical Analyzer — Mini Compiler</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo-area">
+      <div class="logo-icon">{}</div>
+      <div class="logo-text">
+        <h1>Lexical Analyzer</h1>
+        <p>Mini Compiler — Automata Theory Project</p>
+      </div>
+    </div>
+    <span class="badge badge-green" id="status-badge">● Ready</span>
+  </div>
+
+  <!-- STEPPER -->
+  <div class="stepper">
+    <div class="step active" id="step-tab-1" onclick="goToStep(1)">
+      <div class="step-num">01</div>
+      <div class="step-info">
+        <div class="step-title">Input Code</div>
+        <div class="step-sub">Write source code</div>
+      </div>
+    </div>
+    <div class="step-arrow">→</div>
+    <div class="step" id="step-tab-2" onclick="goToStep(2)">
+      <div class="step-num">02</div>
+      <div class="step-info">
+        <div class="step-title">Space & Comments</div>
+        <div class="step-sub">Find & highlight</div>
+      </div>
+    </div>
+    <div class="step-arrow">→</div>
+    <div class="step" id="step-tab-3" onclick="goToStep(3)">
+      <div class="step-num">03</div>
+      <div class="step-info">
+        <div class="step-title">Tokens</div>
+        <div class="step-sub">Tokenize code</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading-bar" id="loadingBar"></div>
+
+  <!-- STEP 1: INPUT -->
+  <div class="step-panel active" id="panel-1">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-head-left"><div class="dot dot-blue"></div><span class="panel-title">source_code.c</span></div>
+        <span class="panel-meta">Step 1 of 3</span>
+      </div>
+      <div class="panel-body">
+        <textarea class="code-editor" id="codeInput" placeholder="// C code ithe type kara...">// Program to calculate sum
+int main() {
+    /* declare variables */
+    int x = 10;
+    float price = 3.14;
+    // check condition
+    if (x == 10) {
+        x = x + 1;
+    }
+    /* end program */
+    return 0;
+}</textarea>
+        <div class="btn-row">
+            <button class="btn btn-primary" onclick="runStep1()">Next: Find Spaces & Comments →</button>
+
+            <button class="btn btn-secondary" onclick="loadSample()">↓ Sample</button>
+
+            <button class="btn btn-secondary" onclick="clearAll()">✕ Clear</button>
+
+              <a href="dfa.html" target="_blank">
+            <button class="btn btn-secondary">🔁 DFA Simulator</button>
+              </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: SPACE & COMMENT -->
+  <div class="step-panel" id="panel-2">
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-head-left"><div class="dot dot-amber"></div><span class="panel-title">highlighted_code</span></div>
+          <span class="panel-meta">Visual output</span>
+        </div>
+        <div class="panel-body">
+          <div class="highlighted-code" id="highlightedCode"></div>
+          <div class="legend">
+            <div class="legend-item"><div class="legend-dot ld-space"></div><span>Space/Tab</span></div>
+            <div class="legend-item"><div class="legend-dot ld-single"></div><span>// comment</span></div>
+            <div class="legend-item"><div class="legend-dot ld-multi"></div><span>/* */ comment</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="side-col">
+        <div class="stat-row">
+          <div class="stat-card"><div class="stat-label">Spaces</div><div class="stat-val" id="stat-spaces" style="color:#f0a832">0</div></div>
+          <div class="stat-card"><div class="stat-label">Comments</div><div class="stat-val" id="stat-comments" style="color:#60a5fa">0</div></div>
+        </div>
+        <div class="panel" style="margin-bottom:12px;">
+          <div class="panel-head">
+            <div class="panel-head-left"><div class="dot" style="background:#60a5fa"></div><span class="panel-title">comments</span></div>
+            <span class="panel-meta" id="comments-meta">0</span>
+          </div>
+          <div class="panel-body scroll-list" id="commentsList"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-head-left"><div class="dot dot-amber"></div><span class="panel-title">spaces_per_line</span></div>
+            <span class="panel-meta" id="spaces-meta">0</span>
+          </div>
+          <div class="panel-body scroll-list" id="spacesList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Remove bar -->
+    <div class="remove-bar">
+      <div class="remove-info"><span class="remove-icon">🧹</span><span>Spaces ani comments delete karun clean code bagha:</span></div>
+      <button class="btn btn-remove" onclick="removeSpacesComments()">✕ Remove Spaces & Comments</button>
+    </div>
+
+    <!-- Clean code panel -->
+    <div class="panel clean-panel" id="cleanPanel" style="display:none;">
+      <div class="panel-head">
+        <div class="panel-head-left"><div class="dot" style="background:#3dd68c"></div><span class="panel-title">clean_code</span></div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="panel-meta" id="clean-meta"></span>
+          <button class="btn-copy" onclick="copyCleanCode()">📋 Copy</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="clean-compare">
+          <div><div class="compare-label before-label">Before (Original)</div><div class="code-display" id="beforeCode"></div></div>
+          <div><div class="compare-label after-label">After (Clean)</div><div class="code-display clean" id="afterCode"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-secondary" onclick="goToStep(1)">← Back</button>
+      <button class="btn btn-primary" onclick="runStep3()">Next: Tokenize →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: TOKENS -->
+  <div class="step-panel" id="panel-3">
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-head-left"><div class="dot dot-green"></div><span class="panel-title">token_output</span></div>
+          <span class="panel-meta" id="token-count">0 tokens</span>
+        </div>
+        <div class="panel-body no-pad">
+          <div class="token-table-wrap" id="tokenOutput"></div>
+        </div>
+      </div>
+      <div class="side-col">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Keywords</div><div class="stat-val" id="stat-kw" style="color:#a78bfa">0</div></div>
+          <div class="stat-card"><div class="stat-label">Identifiers</div><div class="stat-val" id="stat-id" style="color:#3dd68c">0</div></div>
+          <div class="stat-card"><div class="stat-label">Numbers</div><div class="stat-val" id="stat-num" style="color:#2dd4bf">0</div></div>
+          <div class="stat-card"><div class="stat-label">Operators</div><div class="stat-val" id="stat-op" style="color:#f0a832">0</div></div>
+          <div class="stat-card"><div class="stat-label">Symbols</div><div class="stat-val" id="stat-sym" style="color:#fb923c">0</div></div>
+          <div class="stat-card"><div class="stat-label">Errors</div><div class="stat-val" id="stat-err" style="color:#f05454">0</div></div>
+        </div>
+        <div class="panel" style="margin-top:12px;">
+          <div class="panel-head">
+            <div class="panel-head-left"><div class="dot dot-blue"></div><span class="panel-title">symbol_table</span></div>
+            <span class="panel-meta" id="sym-count">0</span>
+          </div>
+          <div class="panel-body scroll-list" id="symbolTable"></div>
+        </div>
+        <div id="errorOutput" style="margin-top:10px;"></div>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="btn btn-secondary" onclick="goToStep(2)">← Back</button>
+      <button class="btn btn-primary" onclick="goToStep(1)">🔄 Start Over</button>
+    </div>
+  </div>
+
+</div>
+<script src="script.js"></script>
+</body>
+</html>
